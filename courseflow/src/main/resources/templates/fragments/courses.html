@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Courses')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('courses')}"></nav>
+
+<div class="container fade-up">
+
+    <h1 class="cf-page-title">
+        <i class="bi bi-book-half text-info"></i> Courses
+        <span class="subtitle">— catalog and workload</span>
+    </h1>
+
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="cf-card mb-4">
+        <h4 class="mb-3"><i class="bi bi-plus-square me-2"></i>New course</h4>
+        <form th:action="@{/courses/save}" th:object="${course}" method="post" class="row g-3">
+            <input type="hidden" th:field="*{id}">
+            <div class="col-md-4">
+                <label class="form-label">Name</label>
+                <input class="form-control" th:field="*{name}" placeholder="Course name" id="courseNameInput">
+                <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Workload (h)</label>
+                <input class="form-control" type="number" min="1" th:field="*{workloadHours}" placeholder="60" id="courseWorkloadInput">
+                <div class="field-error" th:if="${#fields.hasErrors('workloadHours')}" th:errors="*{workloadHours}"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Category</label>
+                <input class="form-control" th:field="*{category}" placeholder="e.g. Backend" id="courseCategoryInput">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Teacher</label>
+                <select class="form-select" name="teacherId">
+                    <option value="">— Unassigned —</option>
+                    <option th:each="t : ${teachers}"
+                            th:value="${t.id}"
+                            th:text="${t.name}"
+                            th:selected="${course.teacher != null and course.teacher.id == t.id}"></option>
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Description</label>
+                <div class="d-flex gap-2 align-items-start">
+                    <textarea class="form-control" rows="2" th:field="*{description}"
+                              placeholder="Short description" id="courseDescInput"></textarea>
+                    <button type="button" class="btn btn-outline-info text-nowrap"
+                            id="btnGenerateDesc" title="Generate with AI">
+                        <i class="bi bi-stars me-1"></i>✨ Generate with AI
+                    </button>
+                </div>
+                <div id="aiDescStatus" class="text-muted small mt-1" style="display:none;">
+                    <span class="spinner-border spinner-border-sm me-1"></span> Generating...
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-gradient">
+                    <i class="bi bi-check2 me-1"></i>Save
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="cf-card">
+        <h4 class="mb-2"><i class="bi bi-list-ul me-2"></i>All courses</h4>
+
+        <th:block th:each="c : ${courses}">
+            <form th:id="'edit-c-' + ${c.id}" th:action="@{/courses/save}" method="post"></form>
+            <form th:id="'del-c-' + ${c.id}" th:action="@{|/courses/delete/${c.id}|}" method="post"></form>
+        </th:block>
+
+        <div class="table-responsive">
+        <table class="cf-table">
+            <thead>
+            <tr>
+                <th style="width:60px;">ID</th>
+                <th>Name</th>
+                <th style="width:110px;">Workload</th>
+                <th>Category</th>
+                <th>Teacher</th>
+                <th style="width:170px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(courses)}">
+                <td colspan="6" class="text-center text-muted py-4">No courses registered.</td>
+            </tr>
+            <tr th:each="c : ${courses}">
+                <td th:text="${c.id}"></td>
+                <td>
+                    <input th:form="'edit-c-' + ${c.id}" type="hidden" name="id" th:value="${c.id}">
+                    <input th:form="'edit-c-' + ${c.id}" class="inline-input" name="name" th:value="${c.name}">
+                </td>
+                <td>
+                    <input th:form="'edit-c-' + ${c.id}" class="inline-input" type="number" min="1"
+                           name="workloadHours" th:value="${c.workloadHours}">
+                </td>
+                <td>
+                    <input th:form="'edit-c-' + ${c.id}" class="inline-input" name="category" th:value="${c.category}">
+                </td>
+                <td>
+                    <select th:form="'edit-c-' + ${c.id}" class="inline-input" name="teacherId">
+                        <option value="">—</option>
+                        <option th:each="t : ${teachers}"
+                                th:value="${t.id}"
+                                th:text="${t.name}"
+                                th:selected="${c.teacher != null and c.teacher.id == t.id}"></option>
+                    </select>
+                </td>
+                <td>
+                    <button th:form="'edit-c-' + ${c.id}" type="submit" class="btn-sm-soft btn-edit">
+                        <i class="bi bi-save"></i> Save
+                    </button>
+                    <button th:form="'del-c-' + ${c.id}" type="submit" class="btn-sm-soft btn-del"
+                            onclick="return confirm('Delete this course?');">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<script th:replace="~{fragments/layout :: scripts}"></script>
+
+<!-- IA: Gerador de descrição -->
+<script>
+document.getElementById('btnGenerateDesc').addEventListener('click', function () {
+    const name     = document.getElementById('courseNameInput').value.trim();
+    const workload = document.getElementById('courseWorkloadInput').value.trim();
+    const category = document.getElementById('courseCategoryInput').value.trim();
+
+    if (!name) {
+        alert('Preencha o nome do curso antes de gerar a descrição.');
+        return;
+    }
+
+    const btn    = this;
+    const status = document.getElementById('aiDescStatus');
+    btn.disabled = true;
+    status.style.display = 'block';
+
+    fetch('/ai/describe-course', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, workload, category })
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('courseDescInput').value = data.description;
+    })
+    .catch(() => alert('Erro ao chamar a IA. Verifique sua chave de API.'))
+    .finally(() => {
+        btn.disabled = false;
+        status.style.display = 'none';
+    });
+});
+</script>
+</body>
+</html>

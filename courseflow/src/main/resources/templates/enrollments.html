@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Enrollments')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('enrollments')}"></nav>
+
+<div class="container fade-up">
+
+    <h1 class="cf-page-title">
+        <i class="bi bi-card-checklist text-success"></i> Enrollments
+        <span class="subtitle">— link students to courses</span>
+    </h1>
+
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="cf-card mb-4">
+        <h4 class="mb-3"><i class="bi bi-plus-square me-2"></i>New enrollment</h4>
+        <form th:action="@{/enrollments/save}" method="post" class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label">Student</label>
+                <select class="form-select" name="studentId" required>
+                    <option value="">Select a student</option>
+                    <option th:each="s : ${students}" th:value="${s.id}" th:text="${s.name}"></option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Course</label>
+                <select class="form-select" name="courseId" required>
+                    <option value="">Select a course</option>
+                    <option th:each="c : ${courses}" th:value="${c.id}" th:text="${c.name}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select class="form-select" name="status">
+                    <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}"></option>
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-gradient">
+                    <i class="bi bi-check2 me-1"></i>Save
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="cf-card">
+        <h4 class="mb-2"><i class="bi bi-list-ul me-2"></i>All enrollments</h4>
+
+        <th:block th:each="e : ${enrollments}">
+            <form th:id="'edit-e-' + ${e.id}" th:action="@{/enrollments/save}" method="post"></form>
+            <form th:id="'del-e-' + ${e.id}" th:action="@{|/enrollments/delete/${e.id}|}" method="post"></form>
+        </th:block>
+
+        <div class="table-responsive">
+        <table class="cf-table">
+            <thead>
+            <tr>
+                <th style="width:60px;">ID</th>
+                <th>Student</th>
+                <th>Course</th>
+                <th style="width:130px;">Date</th>
+                <th style="width:140px;">Status</th>
+                <th style="width:170px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(enrollments)}">
+                <td colspan="6" class="text-center text-muted py-4">No enrollments yet.</td>
+            </tr>
+            <tr th:each="e : ${enrollments}">
+                <td th:text="${e.id}"></td>
+                <td>
+                    <input th:form="'edit-e-' + ${e.id}" type="hidden" name="id" th:value="${e.id}">
+                    <select th:form="'edit-e-' + ${e.id}" class="inline-input" name="studentId">
+                        <option th:each="s : ${students}"
+                                th:value="${s.id}"
+                                th:text="${s.name}"
+                                th:selected="${s.id == e.student.id}"></option>
+                    </select>
+                </td>
+                <td>
+                    <select th:form="'edit-e-' + ${e.id}" class="inline-input" name="courseId">
+                        <option th:each="c : ${courses}"
+                                th:value="${c.id}"
+                                th:text="${c.name}"
+                                th:selected="${c.id == e.course.id}"></option>
+                    </select>
+                </td>
+                <td th:text="${#temporals.format(e.enrollmentDate, 'dd/MM/yyyy')}"></td>
+                <td>
+                    <select th:form="'edit-e-' + ${e.id}" class="inline-input" name="status">
+                        <option th:each="st : ${statuses}"
+                                th:value="${st}"
+                                th:text="${st}"
+                                th:selected="${st == e.status}"></option>
+                    </select>
+                </td>
+                <td>
+                    <button th:form="'edit-e-' + ${e.id}" type="submit" class="btn-sm-soft btn-edit">
+                        <i class="bi bi-save"></i> Save
+                    </button>
+                    <button th:form="'del-e-' + ${e.id}" type="submit" class="btn-sm-soft btn-del"
+                            onclick="return confirm('Delete this enrollment?');">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<script th:replace="~{fragments/layout :: scripts}"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Teachers')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('teachers')}"></nav>
+
+<div class="container fade-up">
+
+    <h1 class="cf-page-title">
+        <i class="bi bi-person-badge text-warning"></i> Teachers
+        <span class="subtitle">— faculty members and their specialties</span>
+    </h1>
+
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="cf-card mb-4">
+        <h4 class="mb-3"><i class="bi bi-plus-square me-2"></i>New teacher</h4>
+        <form th:action="@{/teachers/save}" th:object="${teacher}" method="post" class="row g-3">
+            <input type="hidden" th:field="*{id}">
+            <div class="col-md-4">
+                <label class="form-label">Name</label>
+                <input class="form-control" th:field="*{name}" placeholder="Full name">
+                <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Specialty</label>
+                <input class="form-control" th:field="*{specialty}" placeholder="e.g. Software Engineering">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" th:field="*{email}" placeholder="email@example.com">
+                <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-gradient">
+                    <i class="bi bi-check2 me-1"></i>Save
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="cf-card">
+        <h4 class="mb-2"><i class="bi bi-list-ul me-2"></i>All teachers</h4>
+
+        <th:block th:each="t : ${teachers}">
+            <form th:id="'edit-t-' + ${t.id}" th:action="@{/teachers/save}" method="post"></form>
+            <form th:id="'del-t-' + ${t.id}" th:action="@{|/teachers/delete/${t.id}|}" method="post"></form>
+        </th:block>
+
+        <div class="table-responsive">
+        <table class="cf-table">
+            <thead>
+            <tr>
+                <th style="width:60px;">ID</th>
+                <th>Name</th>
+                <th>Specialty</th>
+                <th>Email</th>
+                <th>Courses</th>
+                <th style="width:220px;">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(teachers)}">
+                <td colspan="6" class="text-center text-muted py-4">No teachers registered.</td>
+            </tr>
+            <tr th:each="t : ${teachers}">
+                <td th:text="${t.id}"></td>
+                <td>
+                    <input th:form="'edit-t-' + ${t.id}" type="hidden" name="id" th:value="${t.id}">
+                    <input th:form="'edit-t-' + ${t.id}" class="inline-input" name="name" th:value="${t.name}">
+                </td>
+                <td>
+                    <input th:form="'edit-t-' + ${t.id}" class="inline-input" name="specialty" th:value="${t.specialty}">
+                </td>
+                <td>
+                    <input th:form="'edit-t-' + ${t.id}" class="inline-input" name="email" type="email" th:value="${t.email}">
+                </td>
+                <td>
+                    <!-- FIX: usa th:text com expressão direta em vez de #lists.size() para evitar LazyInitializationException -->
+                    <span class="badge bg-secondary" th:text="${teacherCourseCounts[t.id] ?: 0}">0</span>
+                </td>
+                <td>
+                    <button th:form="'edit-t-' + ${t.id}" type="submit" class="btn-sm-soft btn-edit">
+                        <i class="bi bi-save"></i> Save
+                    </button>
+                    <!-- IA: botão de plano de estudos -->
+                    <button type="button" class="btn-sm-soft"
+                            style="background:rgba(251,191,36,0.15); color:#fbbf24; border-color:rgba(251,191,36,0.3);"
+                            th:attr="onclick='openStudyPlan(' + ${t.id} + ', \'' + ${t.name} + '\')'">
+                        <i class="bi bi-stars"></i>
+                    </button>
+                    <button th:form="'del-t-' + ${t.id}" type="submit" class="btn-sm-soft btn-del"
+                            onclick="return confirm('Delete this teacher?');">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Plano de estudos gerado por IA -->
+<div class="modal fade" id="studyPlanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="background:#1e293b; color:#e2e8f0; border:1px solid rgba(255,255,255,0.1);">
+            <div class="modal-header" style="border-color:rgba(255,255,255,0.1);">
+                <h5 class="modal-title">
+                    <i class="bi bi-stars text-warning me-2"></i>
+                    AI Study Plan — <span id="modalTeacherName"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="studyPlanContent" style="white-space: pre-line; line-height: 1.8;">
+                    <span class="spinner-border spinner-border-sm me-2"></span> Generating...
+                </div>
+            </div>
+            <div class="modal-footer" style="border-color:rgba(255,255,255,0.1);">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:replace="~{fragments/layout :: scripts}"></script>
+
+<!-- IA: Plano de estudos -->
+<script>
+function openStudyPlan(teacherId, teacherName) {
+    document.getElementById('modalTeacherName').textContent = teacherName;
+    document.getElementById('studyPlanContent').innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2"></span> Generating...';
+
+    const modal = new bootstrap.Modal(document.getElementById('studyPlanModal'));
+    modal.show();
+
+    fetch('/ai/study-plan/' + teacherId)
+        .then(r => r.json())
+        .then(data => {
+            const formatted = data.plan.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            document.getElementById('studyPlanContent').innerHTML = formatted;
+        })
+        .catch(() => {
+            document.getElementById('studyPlanContent').textContent =
+                'Could not generate the study plan. Check the API key in application.properties.';
+        });
+}
+</script>
+</body>
+</html>

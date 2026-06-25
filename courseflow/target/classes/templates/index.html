@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('home')}"></nav>
+
+<div class="container fade-up">
+
+    <section class="hero">
+        <h1>CourseFlow</h1>
+        <p>Modern academic management system built with Spring Boot, Thymeleaf, JPA and MySQL. Manage students, teachers, courses and enrollments — all in one elegant dashboard.</p>
+        <div>
+            <a href="/dashboard" class="btn btn-gradient me-2">
+                <i class="bi bi-bar-chart-line me-2"></i>Open Dashboard
+            </a>
+            <a href="/enrollments" class="btn btn-outline-light px-4 py-2" style="border-radius:10px;">
+                <i class="bi bi-plus-circle me-2"></i>New Enrollment
+            </a>
+        </div>
+    </section>
+
+    <div class="row g-4 mb-5">
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-blue">
+                <i class="bi bi-people-fill icon"></i>
+                <div class="label">Students</div>
+                <div class="value" th:text="${studentsCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-orange">
+                <i class="bi bi-person-badge icon"></i>
+                <div class="label">Teachers</div>
+                <div class="value" th:text="${teachersCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-purple">
+                <i class="bi bi-book-half icon"></i>
+                <div class="label">Courses</div>
+                <div class="value" th:text="${coursesCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-green">
+                <i class="bi bi-card-checklist icon"></i>
+                <div class="label">Enrollments</div>
+                <div class="value" th:text="${enrollmentsCount}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <h3 class="mb-3"><i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Quick actions</h3>
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <a class="quick-action" href="/students">
+                <div class="qa-icon"><i class="bi bi-person-plus"></i></div>
+                <h5>Manage Students</h5>
+                <p>Register, edit and remove students inline.</p>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="quick-action" href="/teachers">
+                <div class="qa-icon"><i class="bi bi-person-workspace"></i></div>
+                <h5>Manage Teachers</h5>
+                <p>Maintain teacher profiles and specialties.</p>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="quick-action" href="/courses">
+                <div class="qa-icon"><i class="bi bi-journal-bookmark"></i></div>
+                <h5>Manage Courses</h5>
+                <p>Define courses, workload and category.</p>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a class="quick-action" href="/enrollments">
+                <div class="qa-icon"><i class="bi bi-link-45deg"></i></div>
+                <h5>Enrollments</h5>
+                <p>Link students to courses, track status.</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="cf-card mb-5">
+        <h3 class="mb-3"><i class="bi bi-clock-history me-2"></i>Latest enrollments</h3>
+        <table class="cf-table">
+            <thead>
+            <tr><th>#</th><th>Student</th><th>Course</th><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(recentEnrollments)}">
+                <td colspan="5" class="text-center text-muted py-4">No enrollments yet.</td>
+            </tr>
+            <tr th:each="e : ${recentEnrollments}">
+                <td th:text="${e.id}"></td>
+                <td th:text="${e.student.name}"></td>
+                <td th:text="${e.course.name}"></td>
+                <td th:text="${#temporals.format(e.enrollmentDate, 'dd/MM/yyyy')}"></td>
+                <td>
+                    <span class="badge-status"
+                          th:classappend="' badge-' + ${#strings.toLowerCase(e.status)}"
+                          th:text="${e.status}"></span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script th:replace="~{fragments/layout :: scripts}"></script>
+</body>
+</html>

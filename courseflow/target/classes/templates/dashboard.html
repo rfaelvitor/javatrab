@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('dashboard')}"></nav>
+
+<div class="container fade-up">
+
+    <h1 class="cf-page-title">
+        <i class="bi bi-bar-chart-fill text-info"></i> Dashboard
+        <span class="subtitle">— overview &amp; reports</span>
+    </h1>
+
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-blue">
+                <i class="bi bi-people-fill icon"></i>
+                <div class="label">Students</div>
+                <div class="value" th:text="${studentsCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-orange">
+                <i class="bi bi-person-badge icon"></i>
+                <div class="label">Teachers</div>
+                <div class="value" th:text="${teachersCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-purple">
+                <i class="bi bi-book-half icon"></i>
+                <div class="label">Courses</div>
+                <div class="value" th:text="${coursesCount}">0</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="stat-card bg-grad-green">
+                <i class="bi bi-card-checklist icon"></i>
+                <div class="label">Enrollments</div>
+                <div class="value" th:text="${enrollmentsCount}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IA: Resumo inteligente -->
+    <div class="cf-card mb-4">
+        <h4 class="mb-3">
+            <i class="bi bi-stars me-2 text-warning"></i>AI Summary
+            <button class="btn btn-sm btn-outline-warning ms-2" onclick="carregarResumo()">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+            </button>
+        </h4>
+        <div id="aiSummary" class="text-muted fst-italic">
+            Clique em <strong>Refresh</strong> para gerar o resumo com IA.
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="cf-card">
+                <h4 class="mb-3"><i class="bi bi-bar-chart-line me-2"></i>Enrollments per course</h4>
+                <canvas id="barChart" height="140"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="cf-card">
+                <h4 class="mb-3"><i class="bi bi-pie-chart me-2"></i>Courses per category</h4>
+                <canvas id="pieChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const barLabels = /*[[${barLabels}]]*/ [];
+    const barData   = /*[[${barData}]]*/ [];
+    const pieLabels = /*[[${pieLabels}]]*/ [];
+    const pieData   = /*[[${pieData}]]*/ [];
+    /*]]>*/
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter','Segoe UI',sans-serif";
+
+    const palette = ['#3b82f6','#7c3aed','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16'];
+
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: barLabels.length ? barLabels : ['No data'],
+            datasets: [{
+                label: 'Enrollments',
+                data: barData.length ? barData : [0],
+                backgroundColor: 'rgba(59,130,246,0.55)',
+                borderColor: '#3b82f6',
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.1)' }, ticks: { precision: 0 } },
+                x: { grid: { display: false } }
+            },
+            animation: { duration: 800, easing: 'easeOutQuart' }
+        }
+    });
+
+    new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: pieLabels.length ? pieLabels : ['No data'],
+            datasets: [{
+                data: pieData.length ? pieData : [1],
+                backgroundColor: palette,
+                borderColor: '#0f172a',
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '60%',
+            plugins: { legend: { position: 'bottom', labels: { padding: 14 } } },
+            animation: { animateRotate: true, duration: 900 }
+        }
+    });
+</script>
+
+<!-- IA: Resumo com IA Generativa -->
+<script>
+    function carregarResumo() {
+        const el = document.getElementById('aiSummary');
+        el.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Gerando resumo...';
+
+        fetch('/ai/dashboard-summary')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                el.className = '';
+                el.style.lineHeight = '1.7';
+                el.textContent = data.summary;
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                el.className = 'text-danger';
+                el.textContent = 'Erro ao carregar o resumo. Verifique a chave de API.';
+            });
+    }
+</script>
+
+<script th:replace="~{fragments/layout :: scripts}"></script>
+</body>
+</html>
